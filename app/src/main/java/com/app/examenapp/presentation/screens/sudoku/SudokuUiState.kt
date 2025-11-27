@@ -13,4 +13,5 @@ data class SudokuUiState(
     val isSolutionCorrect: Boolean? = null,
     val lastSize: Int? = null,
     val lastDifficulty: String? = null,
+    val hasSavedGame: Boolean = false,
 )

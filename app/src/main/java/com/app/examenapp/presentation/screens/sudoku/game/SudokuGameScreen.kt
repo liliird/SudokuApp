@@ -87,6 +87,13 @@ fun SudokuGameScreen(viewModel: SudokuViewModel) {
                         Text("Nuevo puzzle")
                     }
 
+                    OutlinedButton(
+                        onClick = { viewModel.saveCurrentGame() },
+                        modifier = Modifier.padding(top = 8.dp),
+                    ) {
+                        Text("Guardar partida")
+                    }
+
                     // teclado
                     NumberPad(
                         size = size,

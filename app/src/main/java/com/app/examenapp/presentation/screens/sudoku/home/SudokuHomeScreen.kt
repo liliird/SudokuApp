@@ -90,6 +90,19 @@ fun SudokuHomeScreen(
                 Text("Generar puzzle")
             }
 
+            if (uiState.hasSavedGame) {
+                OutlinedButton(
+                    onClick = {
+                        viewModel.loadSavedGame()
+                        onStartGame()
+                    },
+                    enabled = !uiState.isLoading,
+                    modifier = Modifier.padding(top = 8.dp),
+                ) {
+                    Text("Continuar partida guardada")
+                }
+            }
+
             if (uiState.isLoading) {
                 Spacer(Modifier.height(16.dp))
                 CircularProgressIndicator()

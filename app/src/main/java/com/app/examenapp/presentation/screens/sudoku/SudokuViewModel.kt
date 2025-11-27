@@ -1,10 +1,14 @@
 package com.app.examenapp.presentation.screens.sudoku
 
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.app.examenapp.domain.common.Result
+import com.app.examenapp.domain.model.Sudoku
 import com.app.examenapp.domain.usecase.GenerateSudokuUseCase
+import com.google.gson.Gson
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -17,9 +21,22 @@ class SudokuViewModel
     @Inject
     constructor(
         private val generateSudokuUseCase: GenerateSudokuUseCase,
+        @ApplicationContext private val context: Context,
     ) : ViewModel() {
         private val _uiState = MutableStateFlow(SudokuUiState())
         val uiState: StateFlow<SudokuUiState> = _uiState.asStateFlow()
+        private val prefs = context.getSharedPreferences("sudoku_prefs", Context.MODE_PRIVATE)
+        private val gson = Gson()
+        private val SAVED_GAME_KEY = "saved_game"
+
+        init {
+            checkForSavedGame()
+        }
+
+        private fun checkForSavedGame() {
+            val exists = prefs.contains(SAVED_GAME_KEY)
+            _uiState.update { it.copy(hasSavedGame = exists) }
+        }
 
         fun generateSudoku(
             size: Int,
@@ -49,6 +66,7 @@ class SudokuViewModel
                                     isSolutionCorrect = null,
                                     lastSize = size,
                                     lastDifficulty = difficulty,
+                                    hasSavedGame = true,
                                 )
                             }
 
@@ -156,6 +174,64 @@ class SudokuViewModel
                     checkMessage = null,
                     isSolutionCorrect = null,
                 )
+            }
+        }
+
+        fun saveCurrentGame() {
+            val state = _uiState.value
+            val sudoku = state.puzzle ?: return
+            val board = state.currentBoard ?: return
+
+            val size = state.lastSize ?: sudoku.size
+            val difficulty = state.lastDifficulty ?: "easy"
+
+            val gameState =
+                SudokuGameState(
+                    puzzle = sudoku.puzzle,
+                    solution = sudoku.solution,
+                    currentBoard = board,
+                    size = size,
+                    difficulty = difficulty,
+                )
+
+            val json = gson.toJson(gameState)
+            prefs.edit().putString(SAVED_GAME_KEY, json).apply()
+
+            _uiState.update { it.copy(hasSavedGame = true) }
+        }
+
+        fun loadSavedGame() {
+            val json = prefs.getString(SAVED_GAME_KEY, null) ?: return
+
+            try {
+                val saved = gson.fromJson(json, SudokuGameState::class.java)
+
+                val sudoku =
+                    Sudoku(
+                        size = saved.size,
+                        puzzle = saved.puzzle,
+                        solution = saved.solution,
+                    )
+
+                _uiState.update {
+                    it.copy(
+                        puzzle = sudoku,
+                        currentBoard = saved.currentBoard,
+                        isLoading = false,
+                        error = null,
+                        selectedRow = null,
+                        selectedCol = null,
+                        checkMessage = null,
+                        isSolutionCorrect = null,
+                        lastSize = saved.size,
+                        lastDifficulty = saved.difficulty,
+                        hasSavedGame = true,
+                    )
+                }
+            } catch (e: Exception) {
+                // si algo sale mal, limpiamos el guardado corrupto
+                prefs.edit().remove(SAVED_GAME_KEY).apply()
+                _uiState.update { it.copy(hasSavedGame = false) }
             }
         }
     }
