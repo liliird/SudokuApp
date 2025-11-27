@@ -5,11 +5,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
-import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
-import androidx.navigation.navArgument
 import com.app.examenapp.presentation.screens.sudoku.SudokuViewModel
 import com.app.examenapp.presentation.screens.sudoku.game.SudokuGameScreen
 import com.app.examenapp.presentation.screens.sudoku.home.SudokuHomeScreen
@@ -49,6 +47,7 @@ fun SudokuNavGraph(
                 },
             )
         }
+
         composable(route = Screen.SudokuGame.route) { backStackEntry ->
             val parentEntry =
                 remember(backStackEntry) {
@@ -58,6 +57,7 @@ fun SudokuNavGraph(
 
             SudokuGameScreen(
                 viewModel = viewModel,
+                onBack = { navController.popBackStack() },
             )
         }
     }

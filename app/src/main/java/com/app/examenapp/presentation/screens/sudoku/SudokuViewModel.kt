@@ -25,6 +25,7 @@ class SudokuViewModel
     ) : ViewModel() {
         private val _uiState = MutableStateFlow(SudokuUiState())
         val uiState: StateFlow<SudokuUiState> = _uiState.asStateFlow()
+
         private val prefs = context.getSharedPreferences("sudoku_prefs", Context.MODE_PRIVATE)
         private val gson = Gson()
         private val SAVED_GAME_KEY = "saved_game"
@@ -42,6 +43,18 @@ class SudokuViewModel
             size: Int,
             difficulty: String,
         ) {
+            // Marcar cargando antes de llamar al use case
+            _uiState.update {
+                it.copy(
+                    isLoading = true,
+                    error = null,
+                    lastSize = size,
+                    lastDifficulty = difficulty,
+                    checkMessage = null,
+                    isSolutionCorrect = null,
+                )
+            }
+
             viewModelScope.launch {
                 generateSudokuUseCase(size, difficulty).collect { result ->
                     _uiState.update { state ->
@@ -66,19 +79,29 @@ class SudokuViewModel
                                     isSolutionCorrect = null,
                                     lastSize = size,
                                     lastDifficulty = difficulty,
-                                    hasSavedGame = true,
                                 )
                             }
 
                             is Result.Error -> {
                                 state.copy(
-                                    error = result.exception.message,
+                                    error =
+                                        result.exception.message
+                                            ?: "Ocurrió un error al generar el puzzle.",
                                     isLoading = false,
                                 )
                             }
                         }
                     }
                 }
+            }
+        }
+
+        // Reintentar en home
+        fun retryLastGeneration() {
+            val size = _uiState.value.lastSize
+            val difficulty = _uiState.value.lastDifficulty
+            if (size != null && difficulty != null) {
+                generateSudoku(size, difficulty)
             }
         }
 
@@ -91,6 +114,10 @@ class SudokuViewModel
                 state.copy(
                     selectedRow = row,
                     selectedCol = col,
+                    // opcional: si cambias de celda, limpiamos mensajes de verificación
+                    // para que el usuario sienta que "sigue jugando"
+                    checkMessage = null,
+                    isSolutionCorrect = null,
                 )
             }
         }
@@ -150,7 +177,8 @@ class SudokuViewModel
                     message = "¡Felicidades! La solución es correcta!"
                     isCorrect = true
                 } else {
-                    message = "Hay uno o más números incorrectos. Revisa tu solución e intenta de nuevo."
+                    message =
+                        "Hay uno o más números incorrectos. Revisa tu solución e intenta de nuevo."
                     isCorrect = false
                 }
             }

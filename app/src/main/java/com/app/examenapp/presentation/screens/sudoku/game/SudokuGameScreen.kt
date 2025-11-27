@@ -4,6 +4,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -21,7 +23,10 @@ import com.app.examenapp.presentation.screens.sudoku.SudokuViewModel
 @OptIn(ExperimentalMaterial3Api::class)
 @Suppress("ktlint:standard:function-naming")
 @Composable
-fun SudokuGameScreen(viewModel: SudokuViewModel) {
+fun SudokuGameScreen(
+    viewModel: SudokuViewModel,
+    onBack: () -> Unit,
+) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val sudoku = uiState.puzzle
     val board = uiState.currentBoard
@@ -31,6 +36,14 @@ fun SudokuGameScreen(viewModel: SudokuViewModel) {
         topBar = {
             CenterAlignedTopAppBar(
                 title = { Text("Resolver Sudoku") },
+                navigationIcon = {
+                    IconButton(onClick = { onBack() }) {
+                        Icon(
+                            imageVector = Icons.Default.ArrowBack,
+                            contentDescription = "Volver",
+                        )
+                    }
+                },
             )
         },
     ) { padding ->
@@ -78,6 +91,34 @@ fun SudokuGameScreen(viewModel: SudokuViewModel) {
                         modifier = Modifier.padding(top = 16.dp),
                     ) {
                         Text("Verificar solución")
+                    }
+
+                    uiState.checkMessage?.let { msg ->
+                        Spacer(modifier = Modifier.height(12.dp))
+
+                        val isCorrect = uiState.isSolutionCorrect == true
+                        Surface(
+                            color =
+                                if (isCorrect) {
+                                    MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
+                                } else {
+                                    MaterialTheme.colorScheme.error.copy(alpha = 0.12f)
+                                },
+                            shape = MaterialTheme.shapes.medium,
+                            tonalElevation = 1.dp,
+                        ) {
+                            Text(
+                                text = msg,
+                                modifier = Modifier.padding(12.dp),
+                                color =
+                                    if (isCorrect) {
+                                        MaterialTheme.colorScheme.primary
+                                    } else {
+                                        MaterialTheme.colorScheme.error
+                                    },
+                                style = MaterialTheme.typography.bodyMedium,
+                            )
+                        }
                     }
 
                     OutlinedButton(
